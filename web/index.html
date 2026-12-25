@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DubLok Emotion: dubbing that keeps the feeling</title>
+<meta name="description" content="Dub a short clip into Indian languages and keep the way each line was said.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" type="module"></script>
+</head>
+<body>
+<header class="bar">
+  <a class="name" href="/">DubLok <span>Emotion</span></a>
+  <button id="again" class="quiet" hidden>Dub another clip</button>
+</header>
+<p id="practice" class="practice" hidden>Practice mode: no Sarvam key is set, so the words are samples and the voices are placeholder tones.</p>
+
+<main>
+  <section id="start" class="start">
+    <div class="specimen" aria-hidden="true">
+      <p id="specimen" class="line" data-feeling="angry" lang="hi">मैंने कहा था, यहीं रुको!</p>
+      <p id="caption" class="caption">Angry, in Hindi</p>
+    </div>
+    <div class="ask">
+      <h1>Dub a clip into another language and keep how it was said.</h1>
+      <form id="form">
+        <label id="drop" class="drop">
+          <input id="file" name="file" type="file" accept="video/*,audio/*" required>
+          <strong id="picked">Choose a clip</strong>
+          <span id="hint">Up to 30 seconds, one person speaking clearly</span>
+        </label>
+        <div class="pair">
+          <label>Language <select id="language" name="language"></select></label>
+          <label>Voice <select id="voice" name="voice"></select></label>
+        </div>
+        <button id="go" class="main">Dub this clip</button>
+        <p class="small">Only upload clips you made or have permission to use. Files are deleted after 6 hours.</p>
+      </form>
+      <p id="error" class="error" role="alert" hidden></p>
+    </div>
+  </section>
+
+  <section id="wait" class="wait" aria-live="polite" hidden>
+    <ol id="steps">
+      <li data-step="listening">Listening to every word</li>
+      <li data-step="feeling">Working out how each line was said</li>
+      <li data-step="writing">Writing the script in <span id="target"></span></li>
+      <li data-step="speaking">Performing the lines</li>
+      <li data-step="mixing">Matching the original timing</li>
+    </ol>
+  </section>
+
+  <section id="studio" class="studio" hidden>
+    <div class="stage">
+      <div class="screen"><video id="video" playsinline muted preload="auto"></video><p id="sub" class="line" aria-hidden="true"></p></div>
+      <div class="controls">
+        <button id="play" class="play" aria-label="Play"></button>
+        <input id="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Position in clip">
+        <output id="clock">0:00</output>
+      </div>
+      <div class="takes" role="radiogroup" aria-label="Which voice to hear">
+        <label><input type="radio" name="take" value="original"><span>Original</span></label>
+        <label><input type="radio" name="take" value="flat"><span>Flat dub</span></label>
+        <label><input type="radio" name="take" value="feeling" checked><span>With feeling</span></label>
+      </div>
+      <p id="same" class="small" hidden>The voice model in use doesn't perform feelings, so both dubs sound the same.</p>
+      <a id="download" class="main" download>Download the dub</a>
+    </div>
+    <div class="script">
+      <h2>Script</h2>
+      <p class="small">Change a feeling or the words, and only that line is recorded again.</p>
+      <ol id="lines"></ol>
+    </div>
+  </section>
+</main>
+
+<template id="row">
+  <li class="row">
+    <button class="time"></button>
+    <div class="words">
+      <p class="line" contenteditable="plaintext-only" role="textbox" spellcheck="false"></p>
+      <p class="from"></p>
+      <div class="set">
+        <label><span class="sr">Feeling</span><select class="feeling"></select></label>
+        <label><span class="sr">Sound</span><select class="sound"></select></label>
+        <button class="save" hidden>Record this line</button>
+        <span class="note" role="status"></span>
+      </div>
+    </div>
+  </li>
+</template>
+</body>
+</html>
