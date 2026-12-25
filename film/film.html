@@ -1,0 +1,158 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="fonts.css">
+<style>
+*{box-sizing:border-box;margin:0}html,body{width:1920px;height:1080px;overflow:hidden}
+body{font:400 36px Anek;color:#1a1744;position:relative}
+.bg{position:absolute;inset:0;opacity:0}canvas{position:absolute;inset:0}
+#dom{position:absolute;inset:0}.e{position:absolute;opacity:0;will-change:transform,opacity;white-space:nowrap}
+.c{left:0;right:0;text-align:center}.t{font-size:78px;font-weight:600;font-stretch:94%;line-height:1.15}
+.k{font-size:38px;opacity:.75}.line{line-height:1.2}
+.w{color:#fff}
+.whisper{font-weight:170;font-stretch:80%}.angry{font-weight:800;font-stretch:78%}.happy{font-weight:650;font-stretch:122%}.afraid{font-weight:330;font-stretch:76%}
+#sub{position:absolute;left:0;right:0;bottom:44px;text-align:center;font-size:34px;font-weight:450;opacity:0}
+.card{background:#fff;border-radius:32px;box-shadow:0 30px 80px #1a174433;padding:44px 56px;text-align:left}
+.sel{display:inline-block;border:2px solid #c9c7de;border-radius:14px;padding:8px 20px;font-size:34px;margin-right:16px;position:relative}
+.btn{display:inline-block;background:#1a1744;color:#fff;border-radius:14px;padding:10px 26px;font-size:34px}
+.pill{font-size:32px;font-weight:550;border-radius:99px;padding:6px 26px;display:inline-block}
+.lab{font-size:36px;font-weight:600;transform-origin:0 50%}
+</style>
+<div class="bg" id="b0"></div><div class="bg" id="b1"></div><canvas id="g" width="1920" height="1080"></canvas><div id="dom"></div><div id="sub"></div>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';import{RoomEnvironment}from'three/addons/environments/RoomEnvironment.js';import{RoundedBoxGeometry}from'three/addons/geometries/RoundedBoxGeometry.js';
+const A=await(await fetch('env.json')).json();
+await Promise.all(['600 60px Anek','800 60px Anek','400 60px Anek','170 60px Anek'].flatMap(f=>['Abc','अआ','அ','অ','అ','અ','ಅ','അ','ਅ','ଅ'].map(s=>document.fonts.load(f,s))));
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,k)=>a+(b-a)*k;
+const P=(t,a,d=.7)=>{const x=cl((t-a)/d);return 1-Math.pow(1-x,3)};           // ease out
+const S=(t,a,d=.8)=>{const x=cl((t-a)/d);return x*x*(3-2*x)};                  // ease both
+const B=(t,a,d=.7)=>{const x=cl((t-a)/d);return x<=0?0:1+2.4*Math.pow(x-1,3)+1.4*Math.pow(x-1,2)}; // small overshoot
+const env=t=>{const f=t*30,i=Math.floor(f);return i<0?0:lerp(A.env[i]??0,A.env[i+1]??0,f-i)};
+const INK='#1a1744',C={ink:0x1a1744,lamp:0xffb81c,angry:0xe0303a,afraid:0x8d55dd,happy:0xffa02e,sad:0x3f7fe0,plain:0xb9b6d6,whisper:0xaeb0d6,white:0xffffff,teal:0x18a08a};
+/* ---- scenes: [start, background] ---- */
+const D='radial-gradient(120% 90% at 50% 115%,#4a3a8f 0%,#231f57 45%,#121033 100%)',
+ W='radial-gradient(120% 95% at 50% 115%,#ffb347 0%,#ffd99b 45%,#fff3df 100%)',
+ L='radial-gradient(120% 95% at 50% 115%,#c9c0ff 0%,#e4e0fb 45%,#f8f7ff 100%)',
+ G='radial-gradient(120% 95% at 50% 115%,#8fe0cf 0%,#cdf1e8 45%,#f5fffc 100%)',
+ O='radial-gradient(120% 95% at 50% 115%,#ff9f6b 0%,#a8558f 42%,#2b2163 100%)';
+const SC=[[0,D],[11.35,W],[20.5,D],[29.5,L],[43.8,D],[53.3,G],[64.85,L],[75.1,O],[84.1,W],[93.1,D],[101.5,D]];
+const F=.6;
+/* ---- three ---- */
+const r=new T.WebGLRenderer({canvas:document.getElementById('g'),antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(1920,1080,false);r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.05;
+const s=new T.Scene(),cam=new T.PerspectiveCamera(30,16/9,.1,100);
+s.environment=new T.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;s.environmentIntensity=.55;
+const sun=new T.DirectionalLight(0xffffff,2.2);sun.position.set(-4,7,8);s.add(sun);
+const mat=(c,o={})=>new T.MeshPhysicalMaterial({color:c,roughness:.32,clearcoat:.8,clearcoatRoughness:.2,...o});
+const mesh=(g,m,p)=>{const x=new T.Mesh(g,m);p?.add(x);return x};
+const grp=SC.slice(0,-1).map(()=>{const g=new T.Group();s.add(g);return g});
+const col=new T.Color(),col2=new T.Color();
+// A row of voice bars, driven by the real recording: sound starts in the middle and travels out
+const capG=new T.CapsuleGeometry(.5,1,10,24);
+function bars(p,n,gap,w){const a=[];for(let i=0;i<n;i++){const m=mesh(capG,mat(C.plain),p);m.position.x=(i-(n-1)/2)*gap;a.push(m)}a.w=w;return a}
+function voice(a,t,{h=2.4,color=C.plain,color2=null,mix=0,from=null,jitter=0,on=1}={}){const n=a.length,c=from??(n-1)/2;a.forEach((m,i)=>{const d=Math.abs(i-c),e=env(t-d*.035)*(1-.45*d/n)*(.62+.38*Math.sin(i*2.1+t*9));const H=(.12+e*h)*on+.0001;
+ m.scale.set(a.w*on+.0001,Math.max(H/2,a.w)*on+.0001,a.w*on+.0001);m.position.y=jitter*Math.sin(t*47+i*3)*e*.12;m.position.z=0;col.set(color);if(color2!==null)col.lerp(col2.set(color2),mix);m.material.color.copy(col)})}
+function tex(txt,{w=1024,h=384,bg=null,fg=INK,font='600 120px Anek',stretch='normal'}={}){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');if(bg){x.fillStyle=bg;x.fillRect(0,0,w,h)}x.fillStyle=fg;x.font=font;x.fontStretch=stretch;x.textAlign='center';x.textBaseline='middle';let z=parseInt(font.match(/(\d+)px/)[1]);while(x.measureText(txt).width>w*.88){z-=4;x.font=font.replace(/\d+px/,z+'px')}x.fillText(txt,w/2,h/2+z*.07);const q=new T.CanvasTexture(c);q.colorSpace=T.SRGBColorSpace;q.anisotropy=8;return q}
+function slab(p,w,h,d,front,back,side=0xffffff){const g=new T.Group();p.add(g);mesh(new RoundedBoxGeometry(w,h,d,5,Math.min(h,w)*.12),mat(side,{roughness:.4,emissive:side,emissiveIntensity:.22}),g);
+ const face=(t,z,ry)=>{if(!t)return;const m=mesh(new T.PlaneGeometry(w*.86,h*.76),new T.MeshBasicMaterial({map:t,toneMapped:false,transparent:true}),g);m.position.z=z;m.rotation.y=ry;return m};g.f=face(front,d/2+.006,0);g.b=face(back,-d/2-.006,Math.PI);return g}
+// 0 microphone
+const mic=new T.Group();grp[0].add(mic);{const metal=mat(0xc9cbe6,{metalness:.95,roughness:.25}),dark=mat(0x2c2766,{roughness:.4});
+ const head=mesh(new T.CapsuleGeometry(.62,.75,16,40),mat(0x8b8db5,{metalness:.8,roughness:.45}),mic);head.position.y=1.05;
+ for(let i=-4;i<=4;i++){const y=i*.17,rad=Math.abs(y)<.375?.63:Math.sqrt(Math.max(.01,.63**2-(Math.abs(y)-.375)**2));const q=mesh(new T.TorusGeometry(rad,.022,8,48),metal,mic);q.rotation.x=Math.PI/2;q.position.y=1.05+y}
+ for(let i=0;i<14;i++){const a=i/14*Math.PI*2,q=mesh(new T.CylinderGeometry(.016,.016,.78,6),metal,mic);q.position.set(Math.cos(a)*.63,1.05,Math.sin(a)*.63)}
+ const band=mesh(new T.CylinderGeometry(.68,.68,.16,48),mat(C.lamp),mic);band.position.y=1.05;
+ const body=mesh(new T.CylinderGeometry(.42,.34,.55,40),dark,mic);body.position.y=-.05;const st=mesh(new T.CylinderGeometry(.075,.075,1.5,20),metal,mic);st.position.y=-.95;const ba=mesh(new T.CylinderGeometry(.78,.86,.14,48),dark,mic);ba.position.y=-1.72}
+const v0=bars(grp[0],27,.31,.17);v0.forEach(m=>m.userData.x=m.position.x);
+// 1 and 9 logo
+function logo(p){const g=new T.Group();p.add(g);mesh(new RoundedBoxGeometry(2.5,2.5,.5,6,.5),mat(0x2a2570,{roughness:.35}),g);g.b=[.55,1.05,1.75,1.25,.55].map((h,i)=>{const m=mesh(capG,mat(C.lamp),g);m.position.set((i-2)*.4,0,.36);m.userData.h=h;return m});return g}
+function beat(g,t,k=1){g.b.forEach((m,i)=>{const h=m.userData.h*(.8+.35*env(t-Math.abs(i-2)*.05)+.06*Math.sin(t*3+i));m.scale.set(.2*k+.0001,h/2*k+.0001,.2*k+.0001)})}
+const lg1=logo(grp[1]),lg9=logo(grp[9]);
+// 2 scared line
+const v2=bars(grp[2],41,.27,.13);
+// 3 words on a time track, then the voice being measured
+const trk=mesh(new RoundedBoxGeometry(11,.16,1.5,4,.07),mat(0xb7aef0),grp[3]);
+const words=[['The',1.5],['surface',2.9],['is',1.2],['slick.',2.2]].map(([w,l])=>{const g=slab(grp[3],l,1,.9,tex(w,{w:Math.round(l*260),h:220,font:'650 120px Anek'}));g.l=l;return g});{let x=-(1.5+2.9+1.2+2.2+.45)/2;words.forEach(g=>{g.x=x+g.l/2;x+=g.l+.15})}
+const v3=bars(grp[3],33,.27,.14);
+// 4 prism
+const pr=new T.Group();grp[4].add(pr);{const g=new T.CylinderGeometry(1.55,1.55,1.5,3,1);g.rotateX(Math.PI/2);g.rotateZ(Math.PI);const gg=g.toNonIndexed();gg.computeVertexNormals();
+ mesh(gg,new T.MeshPhysicalMaterial({color:0xcfd6ff,roughness:.05,metalness:0,transparent:true,opacity:.34,clearcoat:1,side:T.DoubleSide,depthWrite:false,envMapIntensity:2}),pr);
+ pr.add(new T.LineSegments(new T.EdgesGeometry(gg,20),new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.85})))}
+const vin=bars(grp[4],15,.25,.11);vin.forEach((m,i)=>{m.userData.x=-5.1+i*.25});
+const FEEL=[['Afraid',.80,C.afraid],['Happy',.14,C.happy],['Angry',.06,C.angry],['Sad',.01,C.sad],['Plain',0,C.plain]];
+const beams=FEEL.map(([n,p,c],i)=>{const m=mesh(new T.CylinderGeometry(1,1,1,24).rotateZ(-Math.PI/2).translate(.5,0,0),mat(c,{emissive:c,emissiveIntensity:.35}),grp[4]);m.userData={w:.035+p*.27,y:1.75-i*.88};return m});
+// 5 slab that turns from English to Hindi, then the voice
+const turn=slab(grp[5],7.2,2.1,.55,tex('The surface is slick.',{h:290,font:'600 104px Anek'}),tex('सतह बहुत फिसलने वाली है!',{h:290,fg:'#fff',font:'600 104px Anek'}),0xffffff);{const m=mesh(new RoundedBoxGeometry(7.2,2.1,.3,5,.14),mat(0x8d55dd,{roughness:.4}),turn);m.position.z=-.14;turn.b.position.z=-.3}
+const v5=bars(grp[5],35,.27,.14);
+// 6 timing: five lines of the test clip at their real times
+const LN=[[.473,2.406,C.plain],[4.267,5.609,C.afraid],[6.915,9.046,C.angry],[10.947,13.109,C.happy],[15.468,17.187,C.sad]];const X=q=>(q/18.5-.5)*11.4;
+const t6=[1.05,-.85].map(y=>{const m=mesh(new RoundedBoxGeometry(11.9,.14,1.1,4,.06),mat(0xb7aef0),grp[6]);m.position.y=y-.42;return m});
+const og=LN.map(([a,b])=>{const m=mesh(new RoundedBoxGeometry((b-a)/18.5*11.4,.62,.8,4,.14),mat(0x8f8bbd),grp[6]);m.position.set(X((a+b)/2),1.05,0);return m});
+const du=LN.map(([a,b,c])=>{const m=mesh(new RoundedBoxGeometry((b-a)/18.5*11.4,.62,.8,4,.14),mat(c),grp[6]);m.userData.x=X((a+b)/2);return m});
+// 7 voices, then ten scripts
+const v7=bars(grp[7],35,.27,.14);
+const TEN=[['अ','Hindi'],['म','Marathi'],['অ','Bengali'],['அ','Tamil'],['అ','Telugu'],['અ','Gujarati'],['ಕ','Kannada'],['മ','Malayalam'],['ਅ','Punjabi'],['ଅ','Odia']].map(([q,n],i)=>{const g=slab(grp[7],1.6,1.6,.5,tex(q,{w:384,h:340,font:'650 210px Anek'}),null,i%2?0xffb81c:0xffffff);g.x=(i%5-2)*2.15;g.y=i<5?.75:-1.35;return g});
+// 8 score
+const SCORE=[[20,0xb9a58a],[47,0x5a5880],[59,0xff9500]].map(([p,c],i)=>{const m=mesh(new RoundedBoxGeometry(1.7,1,1.4,5,.12),mat(c),grp[8]);m.userData={p,x:(i-1)*3.6};m.position.x=m.userData.x;return m});
+const floor=mesh(new RoundedBoxGeometry(11.6,.18,2.6,4,.08),mat(0xffe3b5),grp[8]);
+/* ---- words on screen ---- */
+const dom=document.getElementById('dom');const E=(i,o,st,html,cls='c',mode='up')=>{const e=document.createElement('div');e.className='e '+cls;e.style.cssText=st;e.innerHTML=html;e.d=[i,o,mode];dom.append(e);return e};
+E(.35,2.85,'top:120px','The original','c w t');E(2.95,5,'top:120px','A flat dub','c w t');E(5.1,7.25,'top:120px','DubLok Emotion','c w t');
+E(.6,2.85,'top:800px;font-size:92px;color:#ff7a80','I told you to stay here!','c line angry');
+E(3.1,5,'top:800px;font-size:80px;font-weight:400;color:#cfcde6','मैंने कहा था, यहीं रुको!','c line');
+E(5.3,7.25,'top:785px;font-size:106px;color:#ff7a80','मैंने कहा था, यहीं रुको!','c line angry');
+E(7.45,11.1,'top:140px','Same words.','c w t');E(9.0,11.1,'top:236px;color:#ff7a80','Only one is angry.','c t');
+E(7.9,11.1,'top:845px;left:420px;width:400px;text-align:center','Flat dub','k w');E(7.9,11.1,'top:845px;left:1100px;width:400px;text-align:center','With feeling','k w');E(11.8,20.2,'top:700px','Meet DubLok Emotion','c t');E(14,16.95,'top:815px;font-size:50px','Dubs a short clip into Indian languages','c');E(17.1,20.2,'top:815px;font-size:50px','and keeps how each line was said','c');
+E(20.9,29.2,'top:130px;font-size:96px;color:#fff','The surface is slick.','c line');
+E(22.4,29.2,'top:800px;left:420px','<span class="pill" style="background:#ffffff22">The words: calm</span>','w');E(24.1,29.2,'top:800px;right:420px;left:auto','<span class="pill" style="background:#8d55dd">The voice: scared</span>','w');
+E(29.8,34.6,'top:110px','1. It writes down every word');E(31.8,34.6,'top:215px','Saaras, speech to text','c k');dom.children[dom.children.length-2].classList.add('t');
+E(32.2,34.6,'top:745px;left:345px','starts at 4.27 s','lab');E(32.6,34.6,'top:745px;right:345px;left:auto','ends at 5.61 s','lab');
+E(34.9,43.5,'top:110px','2. It hears how it was said','c t');E(36.3,43.5,'top:215px','A listening model we trained on acted voices','c k');
+const M=(i,x,a,b)=>E(i,43.5,`top:775px;left:${x}px;width:400px;text-align:center;line-height:1.25`,`<div style="font-size:34px;opacity:.7">${a}</div><div style="font-size:46px;font-weight:650">${b}</div>`,'');
+M(38.9,120,'Pitch','high, 308 Hz');M(39.9,550,'Volume','12 dB louder');M(41.0,970,'Speed','3 words a second');M(42.1,1400,'Tone','against other lines');
+E(44.2,52.95,'top:90px','3. It decides the feeling','c w t');E(45.2,52.95,'top:195px','Sarvam Prism reads the words, our model hears the voice','c w k');
+const FL=FEEL.map(([n,p,c],i)=>E(47.2+i*.22,52.95,`left:1580px;font-size:${i?36:58}px`,`${n} <b style="font-weight:750">${Math.round(p*100)}%</b>`,'lab w'));
+E(48.6,52.95,'left:120px;top:905px;font-size:28px;opacity:.6','Voice reading from a real test clip','w');
+E(53.7,58.9,'top:110px','4. It rewrites the line','c t');E(54.4,58.9,'top:215px','Sarvam 105B keeps it short enough to fit','c k');
+E(59.1,64.6,'top:110px','5. It performs it','c t');E(59.7,64.6,'top:215px',"Sarvam's latest TTS model",'c k');E(62.1,64.6,'top:800px;font-size:92px;color:#6b32b0','सतह बहुत फिसलने वाली है!','c line afraid');
+E(65.2,68.5,'top:110px','6. Every line lands on time','c t');E(65.6,68.5,'top:262px;left:130px','Original','lab');E(66,68.5,'top:535px;left:130px','Dub','lab');
+E(68.7,74.6,'top:110px','Wrong feeling? Change it.','c t');
+const card=E(68.8,74.6,'top:330px;left:410px;width:1100px;height:330px','','card');
+E(75.3,77.8,'top:130px','Whispered, in Tamil','c w t');E(75.5,77.8,'top:770px;font-size:104px;color:#fff','சத்தம் போடாதே...','c line whisper');
+E(78,81.1,'top:130px','Happy, in Bengali','c w t');E(78.2,81.1,'top:770px;font-size:104px;color:#ffd48a','তুমি ফিরে এসেছ!','c line happy');
+E(81.3,83.9,'top:100px','10 Indian languages','c w t');
+E(84.5,92.9,'top:90px','Does it hear feelings correctly?','c t');E(85.2,92.9,'top:195px','5 feelings, voice only, on 19 actors it never trained on','c k');
+const SL=SCORE.map((m,i)=>E([85.6,89,86.6][i],92.9,'',`<div style="font-size:76px;font-weight:750;line-height:1">${m.userData.p}%</div>`,'')),SN=['Guessing','One human listener','DubLok Emotion'].map((n,i)=>E([85.6,89,86.6][i],92.9,'top:862px',`<div style="font-size:36px;font-weight:550">${n}</div>`,''));
+E(86.9,92.9,'top:930px;font-size:27px;opacity:.65','Acted American English from the CREMA-D dataset. Everyday Indian speech is still to be tested.','c');
+E(93.5,97.9,'top:350px;font-size:104px;color:#fff','You whispered it.','c line whisper');E(95.4,97.9,'top:500px;font-size:104px;color:#fff','The dub whispers it too.','c line whisper');
+E(98.4,102,'top:640px;font-size:96px;color:#fff;font-weight:700;font-stretch:88%','DubLok <span style="font-weight:250;font-stretch:125%">Emotion</span>','c');
+E(98.8,102,'top:770px;font-size:42px;color:#ffd48a','Built with Sarvam AI','c');E(99.1,102,'top:835px;font-size:34px;color:#cfcde6','github.com/Ranbirkumar26/sarvam_hackathon','c');E(99.3,102,'top:985px;font-size:25px;color:#a9a6cc','Every voice in this film was made with Sarvam text to speech, through the app itself.','c');
+const SUB=[[7.5,11.1,'Same words. But only one of them is angry.'],[11.7,14,'This is DubLok Emotion.'],[14,20.2,'It dubs a short clip into Indian languages, and keeps how each line was said.'],[20.8,26.1,'Take this line. The words sound calm, but the speaker is scared.'],[29.8,34.4,'First, Saaras writes down every word, and when it was said.'],[34.8,43.4,'Next, a listening model hears the voice itself: pitch, volume, speed and tone.'],[44.1,46.6,'Sarvam Prism reads the words.'],[46.6,53,'Together, they give the line a feeling, and show how sure the app is.'],[53.6,58.7,'Sarvam 105B rewrites it in Hindi, short enough to fit.'],[58.7,62,"Then Sarvam's latest voice model performs it."],[65.1,68.4,'Every line goes back to its original time.'],[68.4,74.4,'If a feeling is wrong, change it, and only that line is recorded again.'],[84.4,88.7,'On voices it had never heard, it got 59 percent right.'],[88.7,92.3,'One human listener got about 47.']];
+const sub=document.getElementById('sub'),bg=[b0,b1];
+const pv=new T.Vector3(),proj=(x,y,z)=>{pv.set(x,y,z).project(cam);return[(pv.x+1)*960,(1-pv.y)*540]};
+window.seek=t=>{
+ let i=SC.findIndex((q,k)=>k<SC.length-1&&t<SC[k+1][0]);if(i<0)i=SC.length-2;const a=SC[i][0],k=i?S(t,a-F/2,F):1;
+ const next=SC[i+1]&&i+1<SC.length-1&&t>SC[i+1][0]-F/2,base=next?i:Math.max(0,i-1),top=next?i+1:i,m=next?S(t,SC[i+1][0]-F/2,F):k;
+ b0.style.background=SC[base][1];b0.style.opacity=1;b1.style.background=SC[top][1];b1.style.opacity=m;
+ grp.forEach((g,j)=>{const inn=j?S(t,SC[j][0]-F/2,F):1,out=j<grp.length-1?S(t,SC[j+1][0]-F/2,F):0;g.visible=inn>0&&out<1;g.position.x=(1-inn)*16-out*16});
+ cam.position.set(Math.sin(t*.23)*.7,.7+Math.sin(t*.31)*.2,14);cam.lookAt(0,0,0);
+ if(grp[0].visible){const q=S(t,2.75,.5),z=S(t,7.1,.6);mic.position.set(-4.6-q*7,-.05,.6);mic.rotation.y=.4+t*.25;mic.rotation.z=-.12;mic.scale.setScalar(B(t,.05,.7)*1.05+.001);
+  const ang=t<2.8||t>=5;voice(v0,t,{h:ang?3.6:1.5,color:t<2.8?C.angry:t<5?C.plain:C.angry,color2:null,from:t<2.8?0:13,jitter:ang?1:0,on:P(t,.2,.6)*(1-z)});v0.forEach(m=>m.position.x=m.userData.x+lerp(1.3,0,q))
+  if(z>0)v0.forEach((m,n)=>{const L=n<13;const on=z;const side=L?-1:1,off=n-(L?6:20),e=env(t-Math.abs(off)*.03);m.position.x=side*3.1+off*.31;const calm=.5+.25*Math.sin(off*1.3),mad=.6+1.9*Math.abs(Math.sin(off*2.3+Math.floor(t*9)*.9));const H=L?calm:mad;m.scale.set(.15*on,H/2*on+.001,.15*on);m.material.color.set(L?C.plain:C.angry);m.position.y=-.55;if(n===13)m.scale.setScalar(.0001)})}
+ if(grp[1].visible){lg1.position.set(0,1.15,0);lg1.scale.setScalar(B(t,11.5,.9)*1.25+.001);lg1.rotation.set(.12*Math.sin(t*.9),lerp(-3.4,0,P(t,11.5,1.6))+.35*Math.sin(t*.8),0);beat(lg1,t)}
+ if(grp[2].visible)voice(v2,t,{h:t>26.2?3.2:.5,color:C.plain,color2:C.afraid,mix:S(t,24,1),jitter:t>26.2?2:0,on:P(t,20.6,.6)});
+ if(grp[3].visible){const o=S(t,34.3,.6);trk.position.set(0,-1.05-o*7,0);trk.scale.x=P(t,29.6,.8)+.001;words.forEach((g,n)=>{const q=P(t,30.2+n*.4,.42);g.visible=q>0;g.position.set(g.x,lerp(5,-.45,q)-o*7,0);g.rotation.set(0,(1-q)*.8,(1-q)*.3)});voice(v3,t,{h:0,on:S(t,34.6,.6)});
+  if(t>34.5)v3.forEach((m,n)=>{const d=Math.abs(n-16),x=S(t,34.6,.6);const pit=S(t,38.9,.5),vol=S(t,39.9,.5),sp=S(t,41,.5),ton=S(t,42.1,.5);const H=(.35+.55*Math.abs(Math.sin(n*lerp(.5,.95,sp)+t*lerp(2,7,sp)))*lerp(1,2.1,vol))*(1-d/26);m.scale.set(.14*x+.0001,H*x/1.4+.0001,.14*x+.0001);m.position.y=.1+pit*.45*Math.sin(n*.4+t*2);col.set(C.plain).lerp(col2.set(C.afraid),.25+.75*ton);m.material.color.copy(col)})}
+ if(grp[4].visible){pr.position.set(-.55,-.25,0);pr.rotation.set(.12,.35+.18*Math.sin(t*.7),0);pr.scale.setScalar(B(t,44,.8)+.001);const fl=P(t,44.6,1);vin.forEach((m,n)=>{const h=.25+.55*Math.abs(Math.sin(n*1.1-t*6));m.position.set(m.userData.x,-.25,0);const on=cl(fl*15-n);m.scale.set(.1*on+.0001,h/1.6*on+.0001,.1*on+.0001);m.material.color.set(C.white)});
+  beams.forEach((m,n)=>{const q=P(t,46.8+n*.22,.8),x0=.05,y0=-.25,x1=4.05,y1=m.userData.y-.25;m.position.set(x0,y0,0);m.rotation.z=Math.atan2(y1-y0,x1-x0);const w=m.userData.w*(1+.12*Math.sin(t*4+n));m.scale.set(Math.hypot(x1-x0,y1-y0)*q+.0001,w*Math.min(1,q*2)+.0001,w*Math.min(1,q*2)+.0001);const[a,b]=proj(4.25,y1,0);FL[n].style.left=a+'px';FL[n].style.top=(b-(n?27:44))+'px'})}
+ if(grp[5].visible){const q=S(t,55.6,1.3),o=S(t,61.7,.5);turn.position.set(0,-.35+o*.3,0);turn.visible=o<1;turn.scale.set((B(t,53.6,.8))*lerp(1,.94,S(t,57.2,.6))+.001,B(t,53.6,.8)*(1-o)+.001,B(t,53.6,.8)*(1-o)+.001);turn.rotation.set(.1+.05*Math.sin(t),q*Math.PI+.16*Math.sin(t*.9),0);voice(v5,t,{h:3.3,color:C.afraid,jitter:2,on:S(t,61.8,.5)})}
+ if(grp[6].visible){const o=S(t,68.2,.6);t6.forEach((m,n)=>{m.position.x=-o*16;m.scale.x=P(t,65,.7)+.001;m.position.y=[1.05,-.85][n]-.42});og.forEach((m,n)=>{m.scale.setScalar(B(t,65.2+n*.08,.5)+.001);m.userData.x??=m.position.x;m.position.x=m.userData.x-o*16});du.forEach((m,n)=>{const q=P(t,65.6+n*.28,.42);m.position.set(m.userData.x+(1-q)*9-o*16,-.85+(1-q)*.8,(1-q)*2);m.visible=q>0;m.rotation.y=(1-q)*1.2})}
+ if(grp[7].visible){const x=t<77.95?0:1;voice(v7,t,{h:x?3.2:2.6,color:x?C.happy:C.whisper,on:P(t,75.2,.5)*(1-S(t,81,.4))*(1-S(t,77.6,.3)+S(t,77.95,.3))});v7.forEach(m=>{if(!x)m.scale.x=m.scale.z=m.scale.x*.55});TEN.forEach((g,n)=>{const q=B(t,81.2+n*.07,.6);g.visible=q>0;g.position.set(g.x,g.y,0);g.scale.setScalar(Math.max(q,.001));g.rotation.set(.08*Math.sin(t+n),lerp(2.4,0,P(t,81.2+n*.07,.8))+.22*Math.sin(t*1.1+n*.6),0)})}
+ if(grp[8].visible){floor.position.set(0,-1.85,0);floor.scale.x=P(t,84.2,.7)+.001;SCORE.forEach((m,n)=>{const q=P(t,[85.4,88.8,86.4][n],1.1),H=m.userData.p/59*3.0*q+.001;m.scale.y=H;m.position.y=-1.76+H/2;m.visible=q>0;const[a,b]=proj(m.userData.x,-1.76+H,.7);SL[n].style.left=(a-70)+'px';SL[n].style.top=(b-106)+'px';const[c]=proj(m.userData.x,-2.1,1.3);SN[n].style.cssText=SN[n].style.cssText.replace(/left:[^;]*;?/,'');SN[n].style.left=(c-200)+'px';SN[n].style.width='400px';SN[n].style.textAlign='center'})}
+ if(grp[9].visible){const q=P(t,98.1,1.1);lg9.visible=q>0;lg9.position.set(0,1.25,0);lg9.scale.setScalar(B(t,98.1,.9)*1.15+.001);lg9.rotation.set(.1*Math.sin(t),lerp(3.3,0,q)+.25*Math.sin(t*.9),0);beat(lg9,t)}
+ r.render(s,cam);
+ for(const e of dom.children){const[i,o]=e.d,q=P(t,i,.55),z=S(t,o-.28,.28);const v=q*(1-z);e.style.display=v>0?'':'none';if(v<=0)continue;const op=+(e.dataset.o??=(e.style.opacity||1));e.style.opacity=v*op;e.style.transform=`translateY(${(1-q)*34-z*18}px)`;e.style.filter=v<.995?`blur(${(1-v)*9}px)`:''}
+ // the app's own controls
+ if(t>68.6&&t<75){const ch=t>70.2,cl2=t>72.2,done=t>73.3;card.innerHTML=`<div class="line ${ch?'':'whisper'}" style="font-size:70px;${ch?'font-weight:300;color:#2359b0':'color:#5a5880'}">मुझे लगता है, मैंने यह पहले देखा है।</div><div style="font-size:34px;color:#5a5880;margin:4px 0 34px">I think I've seen this before.</div><span class="sel">${ch?'Sad':'Whisper'} ▾</span><span class="sel">No sound ▾</span>${ch&&!done?`<span class="btn" style="${cl2?'opacity:.6':''}">${cl2?'Recording...':'Record this line'}</span>`:done?'<span style="font-size:34px;color:#08705f;font-weight:600">✓ Your choice</span>':'<span style="font-size:32px;color:#5a5880">38% sure. Check this one</span>'}`;
+  const p=t<70.2?[lerp(1500,545,S(t,69.1,.9)),lerp(900,566,S(t,69.1,.9))]:[lerp(545,960,S(t,71,.9)),566];const press=(Math.abs(t-70.15)<.13||Math.abs(t-72.15)<.13)?.8:1;cur.style.cssText=`position:absolute;left:${p[0]}px;top:${p[1]}px;width:46px;transform:scale(${press});opacity:${P(t,69,.3)*(1-S(t,74.2,.3))}`}else cur.style.opacity=0;
+ const q=SUB.find(x=>t>=x[0]&&t<x[1]);if(q){sub.textContent=q[2];const dk=[0,2,4,7,9].includes(i);sub.style.color=dk?'#e6e4fa':'#1a1744';sub.style.opacity=.92*P(t,q[0],.25)*(1-S(t,q[1]-.2,.2))}else sub.style.opacity=0;
+};
+document.body.insertAdjacentHTML('beforeend','<svg id="cur" viewBox="0 0 24 24" style="opacity:0"><path d="M4 2l15 11-7 1-4 7z" fill="#1a1744" stroke="#fff" stroke-width="1.6"/></svg>');
+const cur=document.getElementById('cur');seek(0);window.ready=1;
+</script>
