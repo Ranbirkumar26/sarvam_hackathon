@@ -26,7 +26,7 @@ class Practice:
                       for j, p in enumerate(parts)]
         return {"transcript": " ".join(s[0] for s in SCRIPT), "words": words, "language_code": "en-IN"}
 
-    async def decide(self, line, before, after, how) -> dict:
+    async def decide(self, line, before, after) -> dict:
         from .feelings import FEELINGS
         pick = next((f for t, f, _ in SCRIPT if t == line), "plain")
         return {k: 0.86 if k == pick else 0.02 for k in FEELINGS}

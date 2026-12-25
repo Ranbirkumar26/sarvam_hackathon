@@ -28,7 +28,7 @@ async def main():
         return r["transcript"]
 
     async def feel():
-        p = await api.decide("I told you to stay here!", "", "", "much louder than the other lines, fast")
+        p = await api.decide("I told you to stay here!", "", "")
         return ", ".join(f"{k} {v:.0%}" for k, v in sorted(p.items(), key=lambda x: -x[1])[:3])
 
     async def write():
@@ -45,7 +45,7 @@ async def main():
         return text
 
     for name, step in (("Bulbul (voice)", speak), ("Saaras (listening)", hear),
-                       ("Prism (feeling)", feel), ("Mayura (backup translator)", fallback),
+                       ("Prism (words)", feel), ("Mayura (backup translator)", fallback),
                        ("Sarvam 105B (script)", write)):
         try:
             print(f"ok    {name}: {await step()}")

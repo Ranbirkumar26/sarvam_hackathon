@@ -9,8 +9,8 @@ Made for the Sarvam Year-End Hackathon, 25 to 30 December 2026. Follow the [plan
 ## How it works
 
 1. **Saaras** writes down the words, with a time for each one.
-2. The app measures the delivery of every line: loudness, pitch, pace and breathiness.
-3. **Sarvam Prism** weighs the words and the delivery, and gives a probability for each of 8 feelings.
+2. A small listening model hears the feeling in the voice itself: pitch, loudness, pace and tone, compared with the speaker's other lines. It runs inside the app.
+3. **Sarvam Prism** gives a probability for each feeling from the words alone. The two are combined, and neutral words never cancel a feeling that was heard. Whispering is detected separately, so a quiet sad line isn't whispered and a loud scared one isn't shouted.
 4. **Sarvam 105B** rewrites the script so it can be spoken naturally in the time available. Every line is checked, and **Mayura** translates any that come back in the wrong language.
 5. **Bulbul**, Sarvam's text to speech, performs each line.
 6. The app places every line at its original time and puts the voice back on the picture.
@@ -48,9 +48,24 @@ Check your key against every Sarvam API it uses with `.venv/bin/python scripts/c
 
 The tests never use your key. They cover timing, delivery measurement, the Sarvam request formats, bad uploads, private files and limits, plus a full run in Chrome.
 
+## How well it hears feelings
+
+Tested on 19 actors the listening model was never trained on, in clips of 5 lines, from the voice alone:
+
+| | Right |
+| --- | --- |
+| Guessing between 5 feelings | 20% |
+| One human listener, voice only | about 47% |
+| The app's listening model | 61% |
+| The same, when it is at least 60% sure (half the lines) | 76% |
+
+It is best at anger (72%) and weakest at fear (49%), which it often takes for sadness. The human figure comes from the dataset's own ratings, leaving out votes for disgust, which this app doesn't use. The voices are American actors reading 12 fixed sentences, so expect lower numbers on everyday Indian speech. That test is still to come.
+
+The model is trained on [CREMA-D](https://github.com/CheyneyComputerScience/CREMA-D) (Cao et al., 2014), used under the Open Database License. `scripts/train_listener.py` repeats the training and the test.
+
 ## Limits
 
 - Clips up to 30 seconds, with one speaker.
 - The new voice replaces the whole soundtrack, including music.
-- Feelings can be misread, so each line shows how sure the app is. Accuracy hasn't been measured yet.
+- Feelings can be misread, so each line shows how sure the app is.
 - Uploads are deleted after 6 hours, the next time someone uploads a clip.

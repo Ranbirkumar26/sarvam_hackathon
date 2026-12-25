@@ -84,28 +84,6 @@ def delivery(x: np.ndarray, rate: int, words: int) -> dict:
     }
 
 
-def describe(d: dict, others: list[dict]) -> str:
-    """Turn measurements into words, compared with the rest of the clip."""
-    notes = []
-    if others:
-        gap = d["db"] - float(np.median([o["db"] for o in others]))
-        if abs(gap) >= 4:
-            notes.append(("much " if abs(gap) >= 9 else "") + ("louder" if gap > 0 else "quieter")
-                         + " than the other lines")
-        pitches = [o["pitch"] for o in others if o["pitch"]]
-        if pitches and d["pitch"]:
-            ratio = d["pitch"] / float(np.median(pitches))
-            if ratio > 1.2 or ratio < 0.83:
-                notes.append(("higher" if ratio > 1 else "lower") + " pitched than the other lines")
-    if d["voiced"] < 0.3:
-        notes.append("breathy, with almost no voice in it, like a whisper")
-    if d["speed"] > 3.8:
-        notes.append("fast")
-    elif 0 < d["speed"] < 1.4:
-        notes.append("slow")
-    return ", ".join(notes) or "similar to the other lines"
-
-
 def _tempo(src: Path, factor: float) -> np.ndarray:
     raw = _run(["ffmpeg", "-v", "error", "-i", str(src), "-af", f"atempo={factor:.4f}",
                 "-ac", "1", "-ar", str(RATE), "-f", "s16le", "-"])

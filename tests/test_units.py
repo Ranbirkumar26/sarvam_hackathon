@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from app import media
+from app import listen, media
 from app.feelings import clean, perform
 from app.pipeline import choose, split_lines
 
@@ -38,9 +38,40 @@ def test_sound_comes_after_the_feeling():
     assert perform("you came back", "happy", "laugh") == "<happy>[LAUGH] you came back"
 
 
+NORMAL = {"voiced": .8}
+FLAT_WORDS = {"plain": .8, "sad": .05, "angry": .05, "afraid": .05, "happy": .05}
+
+
+def hear(**p):
+    return {"plain": .05, "afraid": .05, "angry": .05, "happy": .05, "sad": .05, **p}
+
+
+def test_a_loud_scared_line_is_scared_not_shouted():
+    assert choose(hear(afraid=.8), FLAT_WORDS, NORMAL, 12)[0] == "afraid"
+
+
+def test_a_quiet_sad_line_is_sad_not_whispered():
+    assert choose(hear(sad=.8), FLAT_WORDS, {"voiced": .69}, -12)[0] == "sad"
+
+
+def test_a_real_whisper_is_a_whisper():
+    assert choose(hear(sad=.8), FLAT_WORDS, {"voiced": .1}, -8)[0] == "whisper"
+
+
+def test_words_settle_a_close_call():
+    close = hear(plain=.45, angry=.4)
+    assert choose(close, FLAT_WORDS, NORMAL, 0)[0] == "plain"
+    assert choose(close, {"angry": .9}, NORMAL, 0)[0] == "angry"
+
+
 def test_unsure_guesses_are_read_plainly():
-    assert choose({"angry": .3, "plain": .2})[0] == "plain"
-    assert choose({"angry": .8, "plain": .1}) == ("angry", .8)
+    assert choose(hear(plain=.2, sad=.21, angry=.2, happy=.19, afraid=.2), {}, NORMAL, 0)[0] == "plain"
+
+
+def test_listener_gives_probabilities():
+    x = np.random.default_rng(0).normal(0, .1, 16000).astype(np.float32)
+    p = listen.Listener()(np.array([listen.features(x), listen.features(x[:300])]))
+    assert p.shape == (2, 5) and np.allclose(p.sum(1), 1) and np.isfinite(p).all()
 
 
 def test_whisper_and_voice_are_told_apart():
@@ -51,7 +82,6 @@ def test_whisper_and_voice_are_told_apart():
     v, b = (media.delivery(x.astype(np.float32), rate, 3) for x in (voice, breath))
     assert v["voiced"] > .9 and abs(v["pitch"] - 150) < 5
     assert b["voiced"] < .3
-    assert "quieter" in media.describe(b, [v]) and "whisper" in media.describe(b, [v])
 
 
 def tone(path, seconds):

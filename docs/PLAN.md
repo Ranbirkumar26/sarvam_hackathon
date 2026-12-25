@@ -26,13 +26,14 @@ Building closes at **12 AM on 30 Dec**, so 29 Dec is the last full day. Judges' 
 - [ ] Record the demo clip in [DEMO.md](DEMO.md) and dub it into Hindi
 - [ ] Listen to all 7 voices on the same four lines and keep the best 4
 - [ ] Record two or three takes of a line and let people pick one
-- [ ] Fix what the real clip breaks: line splits, timing, volume between lines
+- [x] Hear feelings in the voice itself, after the first real clip got 1 of 5 right
+- [ ] Fix what else the real clip breaks: line splits, timing, volume between lines
 - [ ] Add a "Watch an example" button that opens a finished dub instantly and costs no credits
 
 ## Phase 3: accuracy and languages (27 Dec)
 
 - [ ] Build a test set: 40 short lines, 5 per feeling, recorded by at least 3 people who agree to it
-- [ ] Compare the feeling chosen from **words only** with **words plus delivery**, and publish both numbers, whatever they show
+- [ ] Compare **words only**, **voice only** and **both**, and publish both numbers, whatever they show
 - [ ] Set the "check this one" threshold from those results, not by guesswork
 - [ ] Play each of the 10 languages to someone who speaks it. List any that weren't checked.
 - [ ] Transcribe each dub again with Saaras to catch dropped words

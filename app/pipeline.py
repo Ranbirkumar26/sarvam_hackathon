@@ -3,12 +3,16 @@ import asyncio
 import json
 import re
 import shutil
+from functools import lru_cache
 from pathlib import Path
 
-from . import config, media
+import numpy as np
+
+from . import config, listen, media
 from .feelings import clean
 
 END = re.compile(r"[.!?।॥…]+[\"'”’)]*$")
+listener = lru_cache(listen.Listener)
 PAUSE = 0.55  # a gap this long starts a new line even without punctuation
 
 
@@ -35,9 +39,25 @@ def split_lines(words: list[dict], seconds: float) -> list[dict]:
              "end": round(min(max(l[-1][2], l[0][1] + 0.3), seconds), 3), "words": len(l)} for l in lines]
 
 
-def choose(probabilities: dict) -> tuple[str, float]:
-    feeling = max(probabilities, key=probabilities.get)
-    confidence = probabilities[feeling]
+def choose(voice: dict, words: dict, delivery: dict, louder: float) -> tuple[str, float]:
+    """Combine what was heard in the voice with what the words suggest.
+
+    Whisper and shout are ways of speaking, not feelings, so they are decided separately. A loud
+    line may be scared and a quiet one sad: loudness alone must never pick them."""
+    if delivery["voiced"] < 0.25 and louder < 0:
+        return "whisper", round(1 - delivery["voiced"], 2)
+    shown = {k: words.get(k, 0) for k in voice}
+    # Neutral words say nothing about the voice ("the surface is slick" can be terrified),
+    # so they never count as evidence for a plain reading.
+    shown["plain"] = 0.6 * max(v for k, v in shown.items() if k != "plain")
+    score = {k: p * (shown[k] + 0.15) for k, p in voice.items()}
+    total = sum(score.values()) or 1
+    feeling = max(score, key=score.get)
+    confidence = score[feeling] / total
+    if words.get("shout", 0) > 0.5 and louder > 4 and feeling != "sad":
+        return "shout", words["shout"]
+    if words.get("confused", 0) > 0.6 and confidence < 0.6:
+        return "confused", words["confused"]
     # An unsure guess performed loudly is worse than a plain reading.
     return (feeling, confidence) if confidence >= 0.35 else ("plain", confidence)
 
@@ -75,13 +95,19 @@ class Job:
         for l in lines:
             l["delivery"] = await work(media.delivery, sound[int(l["start"] * rate):int(l["end"] * rate)],
                                        rate, l.pop("words"))
-        for i, l in enumerate(lines):
-            l["how"] = media.describe(l["delivery"], [o["delivery"] for o in lines[:i] + lines[i + 1:]])
         votes = await asyncio.gather(*(api.decide(
             l["text"], lines[i - 1]["text"] if i else "",
-            lines[i + 1]["text"] if i + 1 < len(lines) else "", l["how"]) for i, l in enumerate(lines)))
-        for l, p in zip(lines, votes):
-            l["feeling"], l["confidence"] = choose(p)
+            lines[i + 1]["text"] if i + 1 < len(lines) else "") for i, l in enumerate(lines)))
+        if s["practice"]:  # placeholder sound has no feeling to hear
+            voices = votes
+        else:
+            clip = await work(lambda: np.array([listen.features(
+                sound[int(max(l["start"] - .05, 0) * rate):int((l["end"] + .1) * rate)], rate) for l in lines]))
+            voices = [dict(zip(listen.HEARD, map(float, p))) for p in listener()(clip)]
+        usual = float(np.median([l["delivery"]["db"] for l in lines]))
+        for l, voice, words in zip(lines, voices, votes):
+            l["feeling"], l["confidence"] = choose(voice, words, l["delivery"], l["delivery"]["db"] - usual)
+            l["heard"] = {"voice": voice, "words": words}  # kept so results can be checked later
             l["sound"] = "none"
 
         self.step("writing")

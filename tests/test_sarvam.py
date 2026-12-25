@@ -19,7 +19,7 @@ def test_decide_reads_probabilities():
         assert r.url.path == "/v2/systemone" and body["model"] == "sarvam-prism"
         assert body["questions"]["feeling"]["type"] == "choice"
         return httpx.Response(200, json={"answers": {"feeling": {"choice": "sad", "probabilities": {"sad": .9}}}})
-    got = asyncio.run(client(handler).decide("a", "", "", "slow"))
+    got = asyncio.run(client(handler).decide("a", "", ""))
     assert got["sad"] == .9 and got["plain"] == 0
 
 
