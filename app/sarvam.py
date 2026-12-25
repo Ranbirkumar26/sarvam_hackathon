@@ -37,7 +37,7 @@ def written_in(text: str, code: str) -> bool:
 def doubled(text: str, original: str) -> bool:
     """The model said the line twice, although the original didn't."""
     def twice(t):
-        w = re.findall(r"\w+", t.lower())
+        w = re.sub(r"[.,!?।…\"']", " ", t.lower()).split()
         return len(w) >= 4 and len(w) % 2 == 0 and w[:len(w) // 2] == w[len(w) // 2:]
     return twice(text) and not twice(original)
 
