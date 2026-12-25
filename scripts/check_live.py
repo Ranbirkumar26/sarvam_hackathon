@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app import config, media  # noqa: E402
-from app.sarvam import Sarvam  # noqa: E402
+from app.sarvam import Sarvam, written_in  # noqa: E402
 
 
 async def main():
@@ -32,10 +32,21 @@ async def main():
         return ", ".join(f"{k} {v:.0%}" for k, v in sorted(p.items(), key=lambda x: -x[1])[:3])
 
     async def write():
-        return (await api.adapt([{"text": "I told you to stay here!", "feeling": "angry", "start": 0, "end": 2}], "Tamil"))[0]
+        line = [{"text": "I told you to stay here!", "feeling": "angry", "start": 0, "end": 2}]
+        out = []
+        for code, name in config.LANGUAGES.items():
+            if code != "en-IN":
+                out.append(f"\n        {name}: {(await api.adapt(line, code))[0]}")
+        return "".join(out)
+
+    async def fallback():
+        text = await api.translate("I told you to stay here!", "ta-IN")
+        assert written_in(text, "ta-IN"), f"not Tamil: {text}"
+        return text
 
     for name, step in (("Bulbul (voice)", speak), ("Saaras (listening)", hear),
-                       ("Prism (feeling)", feel), ("Sarvam 105B (script)", write)):
+                       ("Prism (feeling)", feel), ("Mayura (backup translator)", fallback),
+                       ("Sarvam 105B (script)", write)):
         try:
             print(f"ok    {name}: {await step()}")
         except Exception as e:

@@ -85,7 +85,7 @@ class Job:
             l["sound"] = "none"
 
         self.step("writing")
-        for l, text in zip(lines, await api.adapt(lines, config.LANGUAGES[s["language"]])):
+        for l, text in zip(lines, await api.adapt(lines, s["language"])):
             l["dub"] = text
         s["lines"] = lines
 

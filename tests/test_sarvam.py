@@ -23,17 +23,47 @@ def test_decide_reads_probabilities():
     assert got["sad"] == .9 and got["plain"] == 0
 
 
+LINE = {"text": "Stay here!", "feeling": "plain", "start": 0, "end": 2}
+
+
+def writer(*replies):
+    """Answers the chat model's calls in turn, and Mayura's with one Tamil word."""
+    left, seen = list(replies), []
+    def handler(r):
+        seen.append(r.url.path)
+        if r.url.path == "/translate":
+            assert json.loads(r.content)["target_language_code"] == "ta-IN"
+            return httpx.Response(200, json={"translated_text": "இரு"})
+        lines = [{"id": i, "translation": t} for i, t in left.pop(0)]
+        return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps({"lines": lines})}}]})
+    return client(handler), seen
+
+
 def test_script_is_put_back_in_order():
-    content = json.dumps({"lines": [{"id": 1, "text": "दो"}, {"id": 0, "text": "<b>एक</b>"}]})
-    api = client(lambda r: httpx.Response(200, json={"choices": [{"message": {"content": content}}]}))
-    line = {"text": "x", "feeling": "plain", "start": 0, "end": 2}
-    assert asyncio.run(api.adapt([line, line], "Hindi")) == ["एक", "दो"]
+    api, seen = writer([(1, "दो"), (0, "<b>एक</b>")])
+    assert asyncio.run(api.adapt([LINE, LINE], "hi-IN")) == ["एक", "दो"] and len(seen) == 1
 
 
-def test_missing_line_is_an_error():
-    api = client(lambda r: httpx.Response(200, json={"choices": [{"message": {"content": '{"lines": []}'}}]}))
-    with pytest.raises(sarvam.SarvamError):
-        asyncio.run(api.adapt([{"text": "x", "feeling": "plain", "start": 0, "end": 2}], "Hindi"))
+def test_wrong_language_is_asked_again():
+    api, seen = writer([(0, "I told you to stay here!")], [(0, "இங்கேயே இரு!")])
+    assert asyncio.run(api.adapt([LINE], "ta-IN")) == ["இங்கேயே இரு!"] and len(seen) == 2
+
+
+def test_only_bad_lines_are_replaced():
+    api, seen = writer([(0, "இங்கேயே இரு!"), (1, "Stay here!")], [])
+    assert asyncio.run(api.adapt([LINE, LINE], "ta-IN")) == ["இங்கேயே இரு!", "இரு"]
+    assert seen == ["/v2/chat/completions"] * 2 + ["/translate"]
+
+
+def test_language_and_repetition_checks():
+    assert sarvam.written_in("आपका order confirm है", "hi-IN")
+    assert not sarvam.written_in("I told you", "ta-IN") and not sarvam.written_in("रुको", "ta-IN")
+    assert sarvam.doubled("Stay right here! Stay right here!", "Stay right here!")
+    assert not sarvam.doubled("रुको! रुको!", "Stop! Stop!")
+
+
+def test_every_language_has_a_script():
+    assert set(sarvam.SCRIPTS) == set(config.LANGUAGES)
 
 
 @pytest.mark.parametrize("expressive,want", [(True, "<sad>जाओ"), (False, "जाओ")])

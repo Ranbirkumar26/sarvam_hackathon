@@ -11,7 +11,7 @@ Made for the Sarvam Year-End Hackathon, 25 to 30 December 2026. Follow the [plan
 1. **Saaras** writes down the words, with a time for each one.
 2. The app measures the delivery of every line: loudness, pitch, pace and breathiness.
 3. **Sarvam Prism** weighs the words and the delivery, and gives a probability for each of 8 feelings.
-4. **Sarvam 105B** rewrites the script so it can be spoken naturally in the time available.
+4. **Sarvam 105B** rewrites the script so it can be spoken naturally in the time available. Every line is checked, and **Mayura** translates any that come back in the wrong language.
 5. **Bulbul**, Sarvam's text to speech, performs each line.
 6. The app places every line at its original time and puts the voice back on the picture.
 
@@ -37,7 +37,7 @@ Open http://localhost:8000. Without a key it runs in **practice mode**, with sam
 | `SARVAM_TTS_MODEL` | The text to speech model |
 | `SARVAM_TTS_EXPRESSIVE` | `1` if that model understands feeling tags. Otherwise both dubs sound the same. |
 
-Check your key against all four Sarvam APIs with `.venv/bin/python scripts/check_live.py`.
+Check your key against every Sarvam API it uses with `.venv/bin/python scripts/check_live.py`.
 
 ## Test it
 

@@ -31,9 +31,9 @@ class Practice:
         pick = next((f for t, f, _ in SCRIPT if t == line), "plain")
         return {k: 0.86 if k == pick else 0.02 for k in FEELINGS}
 
-    async def adapt(self, lines, language) -> list[str]:
+    async def adapt(self, lines, code) -> list[str]:
         known = {t: hi for t, _, hi in SCRIPT}
-        return [known.get(l["text"], l["text"]) if language == "Hindi" else l["text"] for l in lines]
+        return [known.get(l["text"], l["text"]) if code == "hi-IN" else l["text"] for l in lines]
 
     async def speak(self, text, language, voice, feeling="plain", sound="none") -> bytes:
         await asyncio.sleep(0.05)
