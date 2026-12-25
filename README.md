@@ -56,10 +56,13 @@ Tested on 19 actors the listening model was never trained on, in clips of 5 line
 | --- | --- |
 | Guessing between 5 feelings | 20% |
 | One human listener, voice only | about 47% |
-| The app's listening model | 61% |
-| The same, when it is at least 60% sure (half the lines) | 76% |
+| The app's listening model | 59% |
+| The same, with a different simulated microphone per actor | 54% |
+| The same, when it is at least 60% sure (44% of lines) | 72% |
 
-It is best at anger (72%) and weakest at fear (49%), which it often takes for sadness. The human figure comes from the dataset's own ratings, leaving out votes for disgust, which this app doesn't use. The voices are American actors reading 12 fixed sentences, so expect lower numbers on everyday Indian speech. That test is still to come.
+It is best at anger (70%) and weakest at fear (34%), which it often takes for sadness. The human figure comes from the dataset's own ratings, leaving out votes for disgust, which this app doesn't use.
+
+These are American actors reading 12 fixed sentences, so expect lower numbers on everyday Indian speech. On synthetic voices it still leans towards anger. That's why the app shows how sure it is, reads a line plainly when it isn't sure, and lets you change any feeling.
 
 The model is trained on [CREMA-D](https://github.com/CheyneyComputerScience/CREMA-D) (Cao et al., 2014), used under the Open Database License. `scripts/train_listener.py` repeats the training and the test.
 

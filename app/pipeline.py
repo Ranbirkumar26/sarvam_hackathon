@@ -59,7 +59,7 @@ def choose(voice: dict, words: dict, delivery: dict, louder: float) -> tuple[str
     if words.get("confused", 0) > 0.6 and confidence < 0.6:
         return "confused", words["confused"]
     # An unsure guess performed loudly is worse than a plain reading.
-    return (feeling, confidence) if confidence >= 0.35 else ("plain", confidence)
+    return (feeling, confidence) if confidence >= 0.45 else ("plain", confidence)
 
 
 class Job:

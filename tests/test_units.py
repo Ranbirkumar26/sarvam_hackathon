@@ -105,3 +105,13 @@ def test_long_lines_speed_up_and_never_overlap(tmp_path):
     notes = media.lay_out([{"start": 0}, {"start": 1.1}], clips, 2.5, tmp_path / "o.wav")
     x, r = media.read(tmp_path / "o.wav")
     assert notes == ["fast", "long"] and len(x) / r == pytest.approx(2.5, abs=.01) and np.abs(x).max() < .35
+
+
+def test_a_different_microphone_barely_changes_what_is_heard():
+    rng = np.random.default_rng(2)
+    t = np.arange(24000) / 16000
+    lines = [sum(np.sin(2 * np.pi * f * k * (t + .002 * np.sin(6 * t))) / k for k in range(1, 9)) * a
+             * (.6 + .4 * np.sin(20 * t)) for f, a in ((120, .1), (240, .3), (160, .05))]
+    muffled = [np.convolve(x, np.ones(6) / 6, "same") * .4 for x in lines]
+    hear = lambda c: listen.Listener()(np.array([listen.features(x.astype(np.float32)) for x in c]))
+    assert np.abs(hear(lines) - hear(muffled)).max() < .35

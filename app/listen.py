@@ -9,7 +9,9 @@ from pathlib import Path
 import numpy as np
 
 HEARD = ["plain", "afraid", "angry", "happy", "sad"]
-LEVEL = 0  # feature 0 is loudness, which depends on the microphone, so it is only used relatively
+# Loudness, brightness and overall tone depend on the microphone and room as much as on the
+# speaker, so the model only sees how they change between the lines of one clip.
+MICROPHONE = [0, 9, *range(12, 24)]
 _MODEL = Path(__file__).with_name("listener.json")
 
 
@@ -48,7 +50,11 @@ def features(x: np.ndarray, rate: int = 16000) -> np.ndarray:
     p = np.abs(np.fft.rfft(fr * np.hanning(size))) ** 2 + 1e-10
     f = np.fft.rfftfreq(size, 1 / rate)
     tilt = 10 * np.log10(p[:, (f > 1000) & (f < 4000)].sum(1) / p[:, (f > 80) & (f <= 1000)].sum(1))
-    logmel = np.log(p @ _bank(rate, size).T + 1e-9)[on]
+    # Tone is measured only while the voice sounds, and with a floor, so that hiss or perfect
+    # silence between words can't be mistaken for a feeling.
+    say = ok if ok.sum() > 4 else on
+    logmel = np.log(p @ _bank(rate, size).T + 1e-9)[say]
+    logmel = np.maximum(logmel, logmel.max() - 9)
     n = logmel.shape[1]
     dct = np.cos(np.pi / n * (np.arange(n) + .5) * np.arange(1, 13)[:, None])
     cep = logmel @ dct.T / n
@@ -56,13 +62,12 @@ def features(x: np.ndarray, rate: int = 16000) -> np.ndarray:
     beats = ((smooth[1:-1] > smooth[:-2]) & (smooth[1:-1] >= smooth[2:]) & (smooth[1:-1] > db.max() - 18)).sum()
     return np.concatenate([[
         db[on].mean(), q[1], q[2] - q[0], semi.std(), q[2], slope(semi), ok.sum() / max(on.sum(), 1),
-        db[on].std(), slope(db), tilt[on].mean(), tilt[on].std(), beats / (len(db) * .01),
-        1 - on.mean(), len(db) * .01], cep.mean(0), cep.std(0)]).astype(np.float64)
+        db[on].std(), slope(db), tilt[say].mean(), tilt[say].std(), beats / (len(db) * .01)], cep.mean(0), cep.std(0)]).astype(np.float64)
 
 
 def inputs(clip: np.ndarray) -> np.ndarray:
     """One row per line: the line itself, then how it differs from the clip's average."""
-    return np.hstack([np.delete(clip, LEVEL, 1), clip - clip.mean(0),
+    return np.hstack([np.delete(clip, MICROPHONE, 1), clip - clip.mean(0),
                       np.full((len(clip), 1), min(len(clip), 6) / 6)])
 
 
@@ -73,7 +78,7 @@ class Listener:
         self.nets = [[(np.array(w), np.array(b)) for w, b in net] for net in m["nets"]]
 
     def __call__(self, clip: np.ndarray) -> np.ndarray:
-        x = np.clip((inputs(clip) - self.mean) / self.scale, -6, 6)
+        x = np.clip((inputs(clip) - self.mean) / self.scale, -3, 3)
         out = 0
         for net in self.nets:
             h = x
